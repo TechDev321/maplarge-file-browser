@@ -1,0 +1,22 @@
+body {
+    font-family: sans-serif;
+    margin: 2rem;
+}
+
+#counts {
+    font-size: 1.25rem;
+}
+
+#entries {
+    padding-left: 1.25rem;
+}
+
+button.link {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline;
+}

@@ -68,7 +68,9 @@ namespace TestProject.Tests {
 
             Assert.Equal(2, listing.Entries.Count);
             Assert.True(listing.Truncated);
-            Assert.Equal(2, listing.FileCount);
+            Assert.Equal(0, listing.FolderCount);
+            Assert.Equal(3, listing.FileCount);
+            Assert.Equal(3, listing.TotalSize);
         }
 
         [Fact]

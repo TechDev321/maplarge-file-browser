@@ -21,13 +21,7 @@ namespace TestProject.FileBrowser {
         public Listing Browse(string? relativePath) {
             var full = RequireFolder(relativePath);
             var entries = new List<Entry>();
-            var truncated = false;
             foreach (var child in ReadEntries(full)) {
-                if (entries.Count >= _browseLimit) {
-                    truncated = true;
-                    break;
-                }
-
                 var entry = TryDescribe(child);
                 if (entry is not null) {
                     entries.Add(entry);
@@ -35,14 +29,18 @@ namespace TestProject.FileBrowser {
             }
 
             Sort(entries);
-            return ToListing(full, entries, truncated, query: null);
+            // Counts describe the whole folder. The entry list is capped so one huge directory
+            // does not become a huge JSON response.
+            var truncated = entries.Count > _browseLimit;
+            var shown = truncated ? entries.GetRange(0, _browseLimit) : entries;
+            return ToListing(full, entries, shown, truncated, query: null);
         }
 
         public Listing Search(string? relativePath, string? query) {
             var full = RequireFolder(relativePath);
             var term = query?.Trim() ?? "";
             if (term.Length == 0) {
-                return ToListing(full, [], truncated: false, term);
+                return ToListing(full, [], [], truncated: false, term);
             }
 
             var matches = new List<Entry>();
@@ -91,7 +89,7 @@ namespace TestProject.FileBrowser {
             }
 
             Sort(matches);
-            return ToListing(full, matches, truncated, term);
+            return ToListing(full, matches, matches, truncated, term);
         }
 
         private string RequireFolder(string? relativePath) {
@@ -115,7 +113,7 @@ namespace TestProject.FileBrowser {
             }
         }
 
-        private Listing ToListing(string full, List<Entry> entries, bool truncated, string? query) {
+        private Listing ToListing(string full, IReadOnlyList<Entry> counted, IReadOnlyList<Entry> shown, bool truncated, string? query) {
             var relative = _home.ToRelative(full);
             string? parent = null;
             if (relative.Length > 0) {
@@ -127,11 +125,11 @@ namespace TestProject.FileBrowser {
                 Path = relative,
                 Parent = parent,
                 Query = query,
-                FolderCount = entries.Count(entry => entry.Type == Entry.Folder),
-                FileCount = entries.Count(entry => entry.Type == Entry.File),
-                TotalSize = entries.Sum(entry => entry.Size ?? 0),
+                FolderCount = counted.Count(entry => entry.Type == Entry.Folder),
+                FileCount = counted.Count(entry => entry.Type == Entry.File),
+                TotalSize = counted.Sum(entry => entry.Size ?? 0),
                 Truncated = truncated,
-                Entries = entries
+                Entries = shown
             };
         }
 
