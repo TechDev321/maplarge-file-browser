@@ -67,6 +67,52 @@ namespace TestProject.Tests {
             Assert.Contains("home directory", error);
             Assert.DoesNotContain(_factory.Home, error, StringComparison.OrdinalIgnoreCase);
         }
+
+        [Fact]
+        public async Task Delete_move_and_copy_use_json_and_stay_inside_the_home_directory() {
+            var folder = Guid.NewGuid().ToString("n");
+            Directory.CreateDirectory(Path.Combine(_factory.Home, folder, "docs"));
+            File.WriteAllText(Path.Combine(_factory.Home, folder, "docs", "note.txt"), "hello");
+            using var client = _factory.CreateClient();
+
+            var copied = await client.PostAsync(
+                "/api/copy?path=" + Uri.EscapeDataString(folder + "/docs/note.txt") + "&destination=" + folder,
+                null);
+            copied.EnsureSuccessStatusCode();
+            var copyBody = await copied.Content.ReadFromJsonAsync<EntryBody>(Json);
+            Assert.NotNull(copyBody);
+            Assert.Equal(folder + "/note.txt", copyBody.Path);
+            Assert.Equal("hello", File.ReadAllText(Path.Combine(_factory.Home, folder, "docs", "note.txt")));
+
+            var moved = await client.PostAsync(
+                "/api/move?path=" + Uri.EscapeDataString(folder + "/docs") + "&destination=" + Uri.EscapeDataString(folder + "/hold"),
+                null);
+            Assert.Equal(HttpStatusCode.NotFound, moved.StatusCode);
+
+            Directory.CreateDirectory(Path.Combine(_factory.Home, folder, "hold"));
+            moved = await client.PostAsync(
+                "/api/move?path=" + Uri.EscapeDataString(folder + "/docs") + "&destination=" + Uri.EscapeDataString(folder + "/hold"),
+                null);
+            moved.EnsureSuccessStatusCode();
+            var moveBody = await moved.Content.ReadFromJsonAsync<EntryBody>(Json);
+            Assert.NotNull(moveBody);
+            Assert.Equal(folder + "/hold/docs", moveBody.Path);
+            Assert.Equal("folder", moveBody.Type);
+
+            var deleted = await client.PostAsync(
+                "/api/delete?path=" + Uri.EscapeDataString(folder + "/hold/docs"),
+                null);
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+            Assert.False(Directory.Exists(Path.Combine(_factory.Home, folder, "hold", "docs")));
+            Assert.True(File.Exists(Path.Combine(_factory.Home, folder, "note.txt")));
+
+            var outside = await client.PostAsync(
+                "/api/delete?path=" + Uri.EscapeDataString("../secret.txt"),
+                null);
+            var error = await outside.Content.ReadAsStringAsync();
+            Assert.Equal(HttpStatusCode.BadRequest, outside.StatusCode);
+            Assert.DoesNotContain(_factory.Home, error, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     public sealed class FilesApiFactory : WebApplicationFactory<Program> {

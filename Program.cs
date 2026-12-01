@@ -19,6 +19,7 @@ namespace TestProject {
             });
             builder.Services.AddSingleton<DirectoryBrowser>();
             builder.Services.AddSingleton<FileStore>();
+            builder.Services.AddSingleton<EntryCommands>();
 
             var app = builder.Build();
 

@@ -55,8 +55,21 @@ namespace TestProject.FileBrowser {
         /// <summary>
         /// Map a relative path onto <see cref="RootPath"/>.
         /// Null, empty, and "." are the home directory itself.
+        /// A link is resolved to its target, which must also stay inside this root.
         /// </summary>
         public string Resolve(string? relativePath) {
+            return Walk(relativePath, followFinalLink: true);
+        }
+
+        /// <summary>
+        /// Path of the named entry. A final link is the link itself, not its target,
+        /// so the entry can be deleted or moved without changing the target.
+        /// </summary>
+        public string ResolveEntry(string? relativePath) {
+            return Walk(relativePath, followFinalLink: false);
+        }
+
+        private string Walk(string? relativePath, bool followFinalLink) {
             if (relativePath is not null && relativePath.Contains('\0')) {
                 throw new HomePathException("The path is not allowed.");
             }
@@ -76,7 +89,8 @@ namespace TestProject.FileBrowser {
             var segments = relativePath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
             var current = RootPath;
 
-            foreach (var segment in segments) {
+            for (var i = 0; i < segments.Length; i++) {
+                var segment = segments[i];
                 if (segment == ".") {
                     continue;
                 }
@@ -101,7 +115,8 @@ namespace TestProject.FileBrowser {
                     continue;
                 }
 
-                if ((attributes & FileAttributes.ReparsePoint) != 0) {
+                var last = i == segments.Length - 1;
+                if ((attributes & FileAttributes.ReparsePoint) != 0 && !(last && !followFinalLink)) {
                     next = ResolveFinalTarget(next);
                 } else {
                     next = Path.GetFullPath(next);

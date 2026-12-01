@@ -17,8 +17,14 @@ body {
 }
 
 #search,
-#upload {
+#upload,
+#transfer,
+#transfer-actions {
     margin: 1rem 0;
+}
+
+button.action {
+    margin-left: 0.5rem;
 }
 
 #entries {

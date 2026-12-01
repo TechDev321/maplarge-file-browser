@@ -10,6 +10,12 @@ const searchForm = document.getElementById("search");
 const queryInput = document.getElementById("query");
 const uploadForm = document.getElementById("upload");
 const fileInput = document.getElementById("file");
+const transferElement = document.getElementById("transfer");
+const transferActions = document.getElementById("transfer-actions");
+const placeButton = document.getElementById("place");
+const cancelTransferButton = document.getElementById("cancel-transfer");
+
+let pending = null;
 
 openButton.addEventListener("click", () => {
     const state = readState();
@@ -21,6 +27,8 @@ closeButton.addEventListener("click", () => {
 });
 
 browserDialog.addEventListener("close", () => {
+    pending = null;
+    updateTransfer();
     if (readState().dialog) {
         history.pushState(null, "", location.pathname);
     }
@@ -59,6 +67,17 @@ upButton.addEventListener("click", () => {
     if (upButton.dataset.parent !== undefined) {
         openFolder(upButton.dataset.parent);
     }
+});
+
+placeButton.addEventListener("click", () => {
+    if (pending) {
+        placePending();
+    }
+});
+
+cancelTransferButton.addEventListener("click", () => {
+    pending = null;
+    updateTransfer();
 });
 
 window.addEventListener("popstate", () => {
@@ -161,6 +180,68 @@ async function uploadFile(file) {
     await render();
 }
 
+async function deleteEntry(entry) {
+    const label = entry.name + (entry.type === "folder" ? "/" : "");
+    if (!window.confirm("Delete " + label + "?")) {
+        return;
+    }
+
+    errorElement.hidden = true;
+    const response = await fetch("/api/delete?path=" + encodeURIComponent(entry.path), { method: "POST" });
+    if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        showError(payload.error || "The item could not be deleted.");
+        return;
+    }
+
+    if (pending && pending.path === entry.path) {
+        pending = null;
+        updateTransfer();
+    }
+
+    await render();
+}
+
+async function placePending() {
+    const action = pending;
+    errorElement.hidden = true;
+    placeButton.disabled = true;
+    const response = await fetch(
+        "/api/" + action.action
+        + "?path=" + encodeURIComponent(action.path)
+        + "&destination=" + encodeURIComponent(readState().path),
+        { method: "POST" });
+    const payload = await response.json().catch(() => ({}));
+    placeButton.disabled = false;
+    if (!response.ok) {
+        showError(payload.error || "The item could not be changed.");
+        return;
+    }
+
+    pending = null;
+    updateTransfer();
+    await render();
+}
+
+function chooseTransfer(action, entry) {
+    pending = { action, path: entry.path, name: entry.name };
+    errorElement.hidden = true;
+    updateTransfer();
+}
+
+function updateTransfer() {
+    if (!pending) {
+        transferElement.hidden = true;
+        transferActions.hidden = true;
+        return;
+    }
+
+    const verb = pending.action === "move" ? "Moving" : "Copying";
+    transferElement.hidden = false;
+    transferActions.hidden = false;
+    transferElement.textContent = verb + " " + pending.path + ". Open the destination folder, then place it here.";
+}
+
 function showError(message) {
     errorElement.hidden = false;
     errorElement.textContent = message;
@@ -198,9 +279,22 @@ function showListing(listing) {
             item.append(link);
         }
 
+        item.append(actionButton("Delete", () => deleteEntry(entry)));
+        item.append(actionButton("Move", () => chooseTransfer("move", entry)));
+        item.append(actionButton("Copy", () => chooseTransfer("copy", entry)));
         return item;
     });
     entriesElement.replaceChildren(...items);
+    updateTransfer();
+}
+
+function actionButton(label, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "action";
+    button.textContent = label;
+    button.addEventListener("click", onClick);
+    return button;
 }
 
 function formatCounts(listing) {

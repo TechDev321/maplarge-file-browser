@@ -151,6 +151,7 @@ namespace TestProject.Tests {
             Assert.Throws<HomePathException>(() => home.Resolve("escape"));
             Assert.Throws<HomePathException>(() => home.Resolve("escape/secret.txt"));
             Assert.Throws<HomePathException>(() => home.Resolve("escape/../note.txt"));
+            Assert.Equal(Path.Combine(home.RootPath, "escape"), home.ResolveEntry("escape"));
         }
 
         [Fact]

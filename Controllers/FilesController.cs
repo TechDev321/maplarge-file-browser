@@ -7,10 +7,12 @@ namespace TestProject.Controllers {
     public sealed class FilesController : ControllerBase {
         private readonly DirectoryBrowser _browser;
         private readonly FileStore _files;
+        private readonly EntryCommands _commands;
 
-        public FilesController(DirectoryBrowser browser, FileStore files) {
+        public FilesController(DirectoryBrowser browser, FileStore files, EntryCommands commands) {
             _browser = browser;
             _files = files;
+            _commands = commands;
         }
 
         [HttpGet("browse")]
@@ -37,6 +39,22 @@ namespace TestProject.Controllers {
 
             await using var content = file.OpenReadStream();
             return await _files.SaveAsync(path, file.FileName, content, cancellationToken);
+        }
+
+        [HttpPost("delete")]
+        public IActionResult Delete([FromQuery] string? path) {
+            _commands.Delete(path);
+            return NoContent();
+        }
+
+        [HttpPost("move")]
+        public Entry Move([FromQuery] string? path, [FromQuery] string? destination) {
+            return _commands.Move(path, destination);
+        }
+
+        [HttpPost("copy")]
+        public Entry Copy([FromQuery] string? path, [FromQuery] string? destination) {
+            return _commands.Copy(path, destination);
         }
     }
 }
