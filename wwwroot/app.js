@@ -1,3 +1,6 @@
+const browserDialog = document.getElementById("browser");
+const openButton = document.getElementById("open-browser");
+const closeButton = document.getElementById("close-browser");
 const locationElement = document.getElementById("location");
 const countsElement = document.getElementById("counts");
 const errorElement = document.getElementById("error");
@@ -7,6 +10,34 @@ const searchForm = document.getElementById("search");
 const queryInput = document.getElementById("query");
 const uploadForm = document.getElementById("upload");
 const fileInput = document.getElementById("file");
+
+openButton.addEventListener("click", () => {
+    const state = readState();
+    navigate(state.path, state.query);
+});
+
+closeButton.addEventListener("click", () => {
+    browserDialog.close();
+});
+
+browserDialog.addEventListener("close", () => {
+    if (readState().dialog) {
+        history.pushState(null, "", location.pathname);
+    }
+});
+
+browserDialog.addEventListener("click", (event) => {
+    if (event.target !== browserDialog) {
+        return;
+    }
+
+    const box = browserDialog.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right
+        && event.clientY >= box.top && event.clientY <= box.bottom;
+    if (!inside) {
+        browserDialog.close();
+    }
+});
 
 searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -31,21 +62,25 @@ upButton.addEventListener("click", () => {
 });
 
 window.addEventListener("popstate", () => {
-    render();
+    applyUrl();
 });
 
-render();
+applyUrl();
 
 function readState() {
     const params = new URLSearchParams(location.search);
+    const path = params.get("path") ?? "";
+    const query = (params.get("query") ?? "").trim();
     return {
-        path: params.get("path") ?? "",
-        query: (params.get("query") ?? "").trim()
+        path,
+        query,
+        dialog: params.get("dialog") === "1" || path !== "" || query !== ""
     };
 }
 
 function urlFor(path, query) {
     const params = new URLSearchParams();
+    params.set("dialog", "1");
     if (path) {
         params.set("path", path);
     }
@@ -63,11 +98,26 @@ function navigate(path, query) {
         history.pushState(null, "", next);
     }
 
-    return render();
+    return applyUrl();
 }
 
 function openFolder(path) {
     return navigate(path, "");
+}
+
+function applyUrl() {
+    if (!readState().dialog) {
+        if (browserDialog.open) {
+            browserDialog.close();
+        }
+        return;
+    }
+
+    if (!browserDialog.open) {
+        browserDialog.showModal();
+    }
+
+    return render();
 }
 
 async function render() {

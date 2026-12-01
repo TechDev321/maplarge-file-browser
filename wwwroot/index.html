@@ -6,21 +6,25 @@
     <link rel="stylesheet" href="app.css" />
 </head>
 <body>
-    <p id="location">Home</p>
-    <p id="counts">Loading…</p>
-    <p id="error" hidden></p>
-    <button id="up" type="button" hidden>Up</button>
-    <form id="search">
-        <label for="query">Search this folder</label>
-        <input id="query" type="search" />
-        <button type="submit">Search</button>
-    </form>
-    <form id="upload">
-        <label for="file">Upload into this folder</label>
-        <input id="file" type="file" />
-        <button type="submit">Upload</button>
-    </form>
-    <ul id="entries"></ul>
+    <button id="open-browser" type="button">Browse files</button>
+    <dialog id="browser">
+        <button id="close-browser" type="button">Close</button>
+        <p id="location">Home</p>
+        <p id="counts"></p>
+        <p id="error" hidden></p>
+        <button id="up" type="button" hidden>Up</button>
+        <form id="search">
+            <label for="query">Search this folder</label>
+            <input id="query" type="search" />
+            <button type="submit">Search</button>
+        </form>
+        <form id="upload">
+            <label for="file">Upload into this folder</label>
+            <input id="file" type="file" />
+            <button type="submit">Upload</button>
+        </form>
+        <ul id="entries"></ul>
+    </dialog>
     <script src="app.js"></script>
 </body>
 </html>
