@@ -56,7 +56,11 @@ function showListing(listing) {
             button.addEventListener("click", () => openFolder(entry.path));
             item.append(button);
         } else {
-            item.textContent = label;
+            const link = document.createElement("a");
+            link.href = "/api/download?path=" + encodeURIComponent(entry.path);
+            link.download = entry.name;
+            link.textContent = label;
+            item.append(link);
         }
 
         return item;

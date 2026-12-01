@@ -48,7 +48,12 @@ namespace TestProject.Tests {
             var download = await client.GetAsync("/api/download?path=" + Uri.EscapeDataString(folder + "/note.txt"));
             Assert.Equal(HttpStatusCode.OK, download.StatusCode);
             Assert.Equal("hello", await download.Content.ReadAsStringAsync());
+            Assert.Equal("attachment", download.Content.Headers.ContentDisposition?.DispositionType);
             Assert.Contains("note.txt", download.Content.Headers.ContentDisposition?.FileName);
+
+            var outside = await client.GetAsync("/api/download?path=" + Uri.EscapeDataString("../secret.txt"));
+            Assert.Equal(HttpStatusCode.BadRequest, outside.StatusCode);
+            Assert.DoesNotContain(_factory.Home, await outside.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
 
             var found = await client.GetFromJsonAsync<ListingBody>(
                 "/api/search?path=" + folder + "&query=note", Json);
