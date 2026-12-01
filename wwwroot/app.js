@@ -3,8 +3,21 @@ const countsElement = document.getElementById("counts");
 const errorElement = document.getElementById("error");
 const upButton = document.getElementById("up");
 const entriesElement = document.getElementById("entries");
+const uploadForm = document.getElementById("upload");
+const fileInput = document.getElementById("file");
 
 let currentPath = "";
+
+uploadForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const file = fileInput.files[0];
+    if (!file) {
+        showError("Choose a file to upload.");
+        return;
+    }
+
+    uploadFile(file);
+});
 
 upButton.addEventListener("click", () => {
     const parent = upButton.dataset.parent;
@@ -31,6 +44,31 @@ async function openFolder(path) {
     }
 
     showListing(body);
+}
+
+async function uploadFile(file) {
+    errorElement.hidden = true;
+    fileInput.disabled = true;
+    const body = new FormData();
+    body.append("file", file, file.name);
+    const response = await fetch("/api/upload?path=" + encodeURIComponent(currentPath), {
+        method: "POST",
+        body
+    });
+    const payload = await response.json().catch(() => ({}));
+    fileInput.disabled = false;
+    if (!response.ok) {
+        showError(payload.error || "The file could not be uploaded.");
+        return;
+    }
+
+    fileInput.value = "";
+    await openFolder(currentPath);
+}
+
+function showError(message) {
+    errorElement.hidden = false;
+    errorElement.textContent = message;
 }
 
 function showListing(listing) {

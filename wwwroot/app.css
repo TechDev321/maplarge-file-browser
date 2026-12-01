@@ -7,6 +7,10 @@ body {
     font-size: 1.25rem;
 }
 
+#upload {
+    margin: 1rem 0;
+}
+
 #entries {
     padding-left: 1.25rem;
 }
