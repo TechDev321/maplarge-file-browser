@@ -3,10 +3,15 @@ const countsElement = document.getElementById("counts");
 const errorElement = document.getElementById("error");
 const upButton = document.getElementById("up");
 const entriesElement = document.getElementById("entries");
+const searchForm = document.getElementById("search");
+const queryInput = document.getElementById("query");
 const uploadForm = document.getElementById("upload");
 const fileInput = document.getElementById("file");
 
-let currentPath = "";
+searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    navigate(readState().path, queryInput.value.trim());
+});
 
 uploadForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -20,26 +25,66 @@ uploadForm.addEventListener("submit", (event) => {
 });
 
 upButton.addEventListener("click", () => {
-    const parent = upButton.dataset.parent;
-    if (parent !== undefined) {
-        openFolder(parent);
+    if (upButton.dataset.parent !== undefined) {
+        openFolder(upButton.dataset.parent);
     }
 });
 
-openFolder("");
+window.addEventListener("popstate", () => {
+    render();
+});
 
-async function openFolder(path) {
-    currentPath = path;
+render();
+
+function readState() {
+    const params = new URLSearchParams(location.search);
+    return {
+        path: params.get("path") ?? "",
+        query: (params.get("query") ?? "").trim()
+    };
+}
+
+function urlFor(path, query) {
+    const params = new URLSearchParams();
+    if (path) {
+        params.set("path", path);
+    }
+    if (query) {
+        params.set("query", query);
+    }
+
+    const queryString = params.toString();
+    return location.pathname + (queryString ? "?" + queryString : "");
+}
+
+function navigate(path, query) {
+    const next = urlFor(path, query);
+    if (next !== location.pathname + location.search) {
+        history.pushState(null, "", next);
+    }
+
+    return render();
+}
+
+function openFolder(path) {
+    return navigate(path, "");
+}
+
+async function render() {
+    const state = readState();
     errorElement.hidden = true;
     countsElement.textContent = "Loading…";
     entriesElement.replaceChildren();
+    queryInput.value = state.query;
 
-    const response = await fetch("/api/browse?path=" + encodeURIComponent(path));
+    const url = state.query
+        ? "/api/search?path=" + encodeURIComponent(state.path) + "&query=" + encodeURIComponent(state.query)
+        : "/api/browse?path=" + encodeURIComponent(state.path);
+    const response = await fetch(url);
     const body = await response.json();
     if (!response.ok) {
         countsElement.textContent = "";
-        errorElement.hidden = false;
-        errorElement.textContent = body.error || "The folder could not be opened.";
+        showError(body.error || "The folder could not be opened.");
         return;
     }
 
@@ -51,7 +96,7 @@ async function uploadFile(file) {
     fileInput.disabled = true;
     const body = new FormData();
     body.append("file", file, file.name);
-    const response = await fetch("/api/upload?path=" + encodeURIComponent(currentPath), {
+    const response = await fetch("/api/upload?path=" + encodeURIComponent(readState().path), {
         method: "POST",
         body
     });
@@ -63,7 +108,7 @@ async function uploadFile(file) {
     }
 
     fileInput.value = "";
-    await openFolder(currentPath);
+    await render();
 }
 
 function showError(message) {
@@ -72,7 +117,9 @@ function showError(message) {
 }
 
 function showListing(listing) {
-    locationElement.textContent = listing.path ? listing.path : "Home";
+    const state = readState();
+    const folderName = listing.path ? listing.path : "Home";
+    locationElement.textContent = state.query ? folderName + " — " + state.query : folderName;
     countsElement.textContent = formatCounts(listing);
 
     if (listing.parent === undefined || listing.parent === null) {
