@@ -1,0 +1,35 @@
+Run the starter. Build and open it in Visual Studio 2022 or newer, Rider, VS Code, or dotnet run. The launch profile already opens index.html.
+
+Initialize git after that, with a .gitignore. Ignore bin/, obj/, and .vs/. Commit the starter, then commit as you finish each feature. Do not commit build output.
+
+Add a configurable server home directory. One setting (for example in appsettings.json) is the only root the API may read or write. Every path must stay inside that folder.
+
+Design a small JSON API for the current folder, search, download, and upload. Keep it thin. Put real logic in your own classes, not in a pile of framework boilerplate.
+
+Browse. Given a relative path, return the folders and files in that directory (name, type, size, and anything else the UI needs). Reject paths that escape the home directory.
+
+Search. Search files and folders under the home directory (or under the current folder) and return the same kind of JSON.
+
+Counts and sizes. For the current view, return folder count, file count, and total size. The page must show those numbers.
+
+Download. Let the browser download a file the API serves from inside the home directory.
+
+Upload. Let the browser upload a file into the current folder on the server.
+
+Build the page in the browser. Replace the Hello World page with a single-page app. JavaScript or TypeScript fetches JSON and builds the HTML. The server only sends index.html, static scripts, and JSON.
+
+Make the UI deep-linkable. Folder and search state live in the URL. Refreshing or pasting that URL must restore the same view. Use the URL (query string or hash); do not keep that state only in memory.
+
+Wire the page to the API. Open a folder, go up, search, see counts and sizes, upload, and download, all without a full page reload.
+
+Prove the happy path. Browse a folder with a few files, search, upload, download, refresh a deep link, and confirm nothing errors. That working flow is the point of the exercise.
+
+Remove unused template code before you package it, including the placeholder TestController if you replaced it. Leave only what the feature uses.
+
+Zip source for submission. Exclude bin/, obj/, and .vs/ so the archive has no .exe. If a scanner still blocks the attachment, rename the extension the way the brief says (for example MyProject.CHANGEME) and send a download link or that renamed file.
+
+Bonus, only after the required flow works
+Extra behavior you want to talk about in review.
+The whole browser inside a dialog, opened by a button.
+Delete, move, and copy for files and folders.
+Performance. They call this out as highly valued, so a clear approach (limits, streaming, avoiding loading a huge tree at once) is worth more than visual polish.
