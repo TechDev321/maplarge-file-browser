@@ -1,34 +1,75 @@
 ﻿<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Files</title>
     <link rel="stylesheet" href="app.css" />
 </head>
 <body>
-    <button id="open-browser" type="button">Browse files</button>
-    <dialog id="browser">
-        <button id="close-browser" type="button">Close</button>
-        <p id="location">Home</p>
-        <p id="counts"></p>
-        <p id="error" hidden></p>
-        <button id="up" type="button" hidden>Up</button>
-        <form id="search">
-            <label for="query">Search this folder</label>
-            <input id="query" type="search" />
-            <button type="submit">Search</button>
-        </form>
-        <form id="upload">
-            <label for="file">Upload into this folder</label>
-            <input id="file" type="file" />
-            <button type="submit">Upload</button>
-        </form>
-        <p id="transfer" hidden></p>
-        <p id="transfer-actions" hidden>
-            <button id="place" type="button">Place in this folder</button>
-            <button id="cancel-transfer" type="button">Cancel</button>
-        </p>
-        <ul id="entries"></ul>
+    <header class="app-bar">
+        <span class="brand">Files</span>
+    </header>
+    <main class="home">
+        <section class="home-card">
+            <p class="kicker">Server files</p>
+            <h1>File browser</h1>
+            <p class="lede">Open the server folder to browse, search, upload, and download.</p>
+            <button id="open-browser" class="btn primary" type="button">Browse files</button>
+        </section>
+    </main>
+    <dialog id="browser" aria-labelledby="location">
+        <header class="dialog-header">
+            <div class="heading">
+                <button id="up" class="btn icon-btn" type="button" hidden aria-label="Up">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5 5.5 9H8v6h4V9h2.5L10 4.5z" fill="currentColor"/></svg>
+                </button>
+                <div class="heading-text">
+                    <h2 id="location">Home</h2>
+                    <p id="subtitle" hidden></p>
+                    <nav id="crumbs" aria-label="Folder path"></nav>
+                </div>
+            </div>
+            <button id="close-browser" class="btn icon-btn" type="button" aria-label="Close">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+        </header>
+        <div class="toolbar">
+            <form id="search" class="search" role="search">
+                <label class="sr" for="query">Search this folder</label>
+                <svg class="icon muted" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="4.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11.8 11.8 15.5 15.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <input id="query" type="search" placeholder="Search this folder" />
+                <button id="clear-search" class="btn ghost sm" type="button" hidden>Clear</button>
+                <button class="btn sm" type="submit">Search</button>
+            </form>
+            <form id="upload">
+                <label class="btn" id="upload-label">
+                    <span id="upload-text">Upload</span>
+                    <input id="file" type="file" aria-label="Upload into this folder" />
+                </label>
+            </form>
+        </div>
+        <p id="error" class="banner error" role="alert" hidden></p>
+        <div id="transfer-bar" class="banner info" hidden>
+            <p id="transfer"></p>
+            <div id="transfer-actions">
+                <button id="place" class="btn primary sm" type="button">Place in this folder</button>
+                <button id="cancel-transfer" class="btn sm" type="button">Cancel</button>
+            </div>
+        </div>
+        <div class="sheet">
+            <div class="row head" aria-hidden="true">
+                <span>Name</span>
+                <span class="modified">Modified</span>
+                <span class="size">Size</span>
+                <span class="actions">Actions</span>
+            </div>
+            <ul id="entries"></ul>
+            <p id="empty" class="empty" hidden></p>
+        </div>
+        <footer class="status">
+            <p id="counts"></p>
+        </footer>
     </dialog>
     <script src="app.js"></script>
 </body>
