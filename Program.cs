@@ -7,8 +7,6 @@ namespace TestProject {
         public static void Main(string[] args) {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
-
             builder.Services.AddControllers(options => {
                 options.Filters.Add(new FileExceptionFilter());
             });
@@ -27,8 +25,6 @@ namespace TestProject {
             // Fail at startup if the home directory is missing or not a directory.
             var home = app.Services.GetRequiredService<ServerHome>();
             app.Logger.LogInformation("Server home directory: {HomeDirectory}", home.RootPath);
-
-            // Configure the HTTP request pipeline.
 
             app.UseHttpsRedirection();
 
