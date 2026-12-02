@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using TestProject.FileBrowser;
 
@@ -17,12 +18,12 @@ namespace TestProject.Controllers {
 
         [HttpGet("browse")]
         public Listing Browse([FromQuery] string? path) {
-            return _browser.Browse(path);
+            return WithUploadLimit(_browser.Browse(path));
         }
 
         [HttpGet("search")]
         public Listing Search([FromQuery] string? path, [FromQuery] string? query) {
-            return _browser.Search(path, query);
+            return WithUploadLimit(_browser.Search(path, query));
         }
 
         [HttpGet("download")]
@@ -55,6 +56,11 @@ namespace TestProject.Controllers {
         [HttpPost("copy")]
         public Entry Copy([FromQuery] string? path, [FromQuery] string? destination) {
             return _commands.Copy(path, destination);
+        }
+
+        private Listing WithUploadLimit(Listing listing) {
+            listing.MaxUploadBytes = HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>()?.MaxRequestBodySize;
+            return listing;
         }
     }
 }

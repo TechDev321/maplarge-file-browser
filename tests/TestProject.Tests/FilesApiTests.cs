@@ -4,8 +4,11 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using TestProject.FileBrowser;
 using Xunit;
 
 namespace TestProject.Tests {
@@ -112,6 +115,59 @@ namespace TestProject.Tests {
             var error = await outside.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.BadRequest, outside.StatusCode);
             Assert.DoesNotContain(_factory.Home, error, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        public async Task Upload_over_the_limit_returns_that_reason() {
+            using var client = _factory.WithWebHostBuilder(builder => {
+                builder.ConfigureServices(services => {
+                    services.Configure<FormOptions>(options => {
+                        options.MultipartBodyLengthLimit = 32;
+                    });
+                });
+            }).CreateClient();
+
+            using var form = new MultipartFormDataContent();
+            form.Add(new ByteArrayContent(new byte[200]), "file", "big.bin");
+            var response = await client.PostAsync("/api/upload", form);
+            var body = await response.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+            Assert.Contains("The file is larger than the upload limit of 32 bytes.", body);
+            Assert.DoesNotContain("traceId", body);
+            Assert.DoesNotContain(_factory.Home, body, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        public async Task Upload_onto_a_read_only_file_says_access_was_denied() {
+            var name = Guid.NewGuid().ToString("n") + ".txt";
+            var full = Path.Combine(_factory.Home, name);
+            File.WriteAllText(full, "x");
+            File.SetAttributes(full, FileAttributes.ReadOnly);
+            try {
+                using var client = _factory.CreateClient();
+                using var form = new MultipartFormDataContent();
+                form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("new")), "file", name);
+                var response = await client.PostAsync("/api/upload", form);
+                var body = await response.Content.ReadAsStringAsync();
+
+                Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+                Assert.Contains("The file could not be saved because access was denied.", body);
+                Assert.DoesNotContain(_factory.Home, body, StringComparison.OrdinalIgnoreCase);
+            } finally {
+                File.SetAttributes(full, FileAttributes.Normal);
+            }
+        }
+    }
+
+    public sealed class UploadErrorsTests {
+        [Fact]
+        public void Request_body_too_large_uses_the_request_limit() {
+            var described = UploadErrors.Describe(
+                "Failed to read the request form. Request body too large.",
+                30_000_000);
+
+            Assert.Equal("The file is larger than the upload limit of 30,000,000 bytes.", described);
         }
     }
 

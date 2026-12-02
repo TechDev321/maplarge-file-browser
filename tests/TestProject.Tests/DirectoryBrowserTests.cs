@@ -144,6 +144,54 @@ namespace TestProject.Tests {
         }
 
         [Fact]
+        public async Task Upload_saves_document_and_image_types() {
+            var home = ServerHome.Create("home", _temp);
+            var store = new FileStore(home);
+            var samples = new Dictionary<string, byte[]> {
+                ["notes.txt"] = "hello"u8.ToArray(),
+                ["sheet.csv"] = "a,b\n"u8.ToArray(),
+                ["pixel.png"] = [0x89, 0x50, 0x4E, 0x47],
+                ["photo.jpg"] = [0xFF, 0xD8, 0xFF, 0xD9],
+                ["page.pdf"] = "%PDF-1.4"u8.ToArray(),
+                ["brief.docx"] = [0x50, 0x4B, 0x03, 0x04],
+                ["book.xls"] = [0xD0, 0xCF, 0x11, 0xE0]
+            };
+
+            foreach (var (name, bytes) in samples) {
+                var saved = await store.SaveAsync(null, name, new MemoryStream(bytes), CancellationToken.None);
+                Assert.Equal(name, saved.Name);
+                Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(home.RootPath, name)));
+            }
+
+            Assert.Empty(Directory.GetFiles(home.RootPath, "*.upload"));
+        }
+
+        [Fact]
+        public async Task Upload_waits_when_the_destination_is_briefly_locked() {
+            if (!OperatingSystem.IsWindows()) {
+                return;
+            }
+
+            var home = ServerHome.Create("home", _temp);
+            var destination = Path.Combine(home.RootPath, "photo.jpg");
+            File.WriteAllBytes(destination, [0xFF, 0xD8]);
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var locked = Task.Run(() => {
+                using var held = new FileStream(destination, FileMode.Open, FileAccess.Read, FileShare.None);
+                gate.SetResult();
+                Thread.Sleep(250);
+            });
+            await gate.Task;
+
+            var store = new FileStore(home);
+            var saved = await store.SaveAsync(null, "photo.jpg", new MemoryStream([0xFF, 0xD8, 0xFF, 0xD9]), CancellationToken.None);
+
+            await locked;
+            Assert.Equal("photo.jpg", saved.Name);
+            Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, File.ReadAllBytes(destination));
+        }
+
+        [Fact]
         public void Download_opens_a_file_inside_the_home_directory() {
             var home = ServerHome.Create("home", _temp);
             Directory.CreateDirectory(Path.Combine(home.RootPath, "docs"));

@@ -34,5 +34,12 @@ namespace TestProject.FileBrowser {
         public long TotalSize { get; init; }
         public bool Truncated { get; init; }
         public IReadOnlyList<Entry> Entries { get; init; } = [];
+
+        /// <summary>
+        /// Largest request body the server will accept, in bytes.
+        /// The page uses this to explain an upload that the browser cannot finish.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public long? MaxUploadBytes { get; set; }
     }
 }

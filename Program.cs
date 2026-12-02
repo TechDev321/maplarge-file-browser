@@ -9,6 +9,8 @@ namespace TestProject {
 
             builder.Services.AddControllers(options => {
                 options.Filters.Add(new FileExceptionFilter());
+            }).ConfigureApiBehaviorOptions(options => {
+                options.InvalidModelStateResponseFactory = FileExceptionFilter.InvalidModelState;
             });
             builder.Services.Configure<FileBrowserOptions>(
                 builder.Configuration.GetSection(FileBrowserOptions.SectionName));

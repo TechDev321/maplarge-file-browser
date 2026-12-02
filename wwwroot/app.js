@@ -21,6 +21,7 @@ const placeButton = document.getElementById("place");
 const cancelTransferButton = document.getElementById("cancel-transfer");
 
 let pending = null;
+let uploadLimitBytes = null;
 
 openButton.addEventListener("click", () => {
     const state = readState();
@@ -186,6 +187,11 @@ async function render() {
 
 async function uploadFile(file) {
     errorElement.hidden = true;
+    if (uploadLimitBytes !== null && file.size > uploadLimitBytes) {
+        showError(uploadLimitMessage(uploadLimitBytes));
+        return;
+    }
+
     fileInput.disabled = true;
     uploadText.textContent = "Uploading…";
     const body = new FormData();
@@ -197,12 +203,14 @@ async function uploadFile(file) {
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-            showError(payload.error || "The file could not be uploaded.");
+            showError(uploadFailure(payload, response.status));
             return;
         }
 
         fileInput.value = "";
         await render();
+    } catch {
+        showError("The file could not be uploaded.");
     } finally {
         fileInput.disabled = false;
         uploadText.textContent = "Upload";
@@ -271,12 +279,63 @@ function updateTransfer() {
     transferElement.textContent = verb + " " + pending.path + ". Open the destination folder, then place it here.";
 }
 
+function uploadLimitMessage(bytes) {
+    return "The file is larger than the upload limit of " + Number(bytes).toLocaleString("en-US") + " bytes.";
+}
+
+function uploadFailure(payload, status) {
+    const reason = failureReason(payload);
+    if (reason) {
+        return reason;
+    }
+
+    if (status === 413) {
+        return "The file is larger than the upload limit.";
+    }
+
+    return "The file could not be uploaded.";
+}
+
+function failureReason(payload) {
+    if (!payload || typeof payload !== "object") {
+        return "";
+    }
+
+    if (typeof payload.error === "string" && payload.error) {
+        return payload.error;
+    }
+
+    const errors = payload.errors;
+    if (!errors || typeof errors !== "object") {
+        return "";
+    }
+
+    for (const messages of Object.values(errors)) {
+        if (typeof messages === "string" && messages) {
+            return messages;
+        }
+
+        if (Array.isArray(messages)) {
+            const text = messages.find((item) => typeof item === "string" && item);
+            if (text) {
+                return text;
+            }
+        }
+    }
+
+    return "";
+}
+
 function showError(message) {
     errorElement.hidden = false;
     errorElement.textContent = message;
 }
 
 function showListing(listing) {
+    if (typeof listing.maxUploadBytes === "number" && listing.maxUploadBytes > 0) {
+        uploadLimitBytes = listing.maxUploadBytes;
+    }
+
     const state = readState();
     const parts = listing.path ? listing.path.split("/").filter(Boolean) : [];
     locationElement.textContent = parts.length ? parts[parts.length - 1] : "Home";
